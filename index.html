@@ -50,7 +50,7 @@
 
 <script>
 (function () {
-  var KEY = 'adw_site', KKEY = 'adw_k';
+  var KEY = 'adw_site', KKEY = 'adw_k', TKEY = 'adw_t';
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var standalone = window.navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
 
@@ -60,6 +60,7 @@
   function getCookie(n) { var m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : ''; }
   function setCookie(n, v) { document.cookie = n + '=' + encodeURIComponent(v) + ';max-age=' + (3600 * 24 * 400) + ';path=/;SameSite=Lax'; }
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) { } setCookie(k, v); }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
   function read(k) { var v = ''; try { v = localStorage.getItem(k) || ''; } catch (e) { } return v || getCookie(k); }
   function clean(u) {
     u = String(u || '').trim();
@@ -70,7 +71,7 @@
   }
 
   var q = new URLSearchParams(location.search);
-  if (q.get('reset')) { store(KEY, ''); store(KKEY, ''); }
+  if (q.get('reset')) { store(KEY, ''); store(KKEY, ''); lsSet(TKEY, ''); }
   var site = clean(q.get('a')) || clean(read(KEY));
   if (clean(q.get('a'))) store(KEY, site);
   // الرابط الخاص يُمرَّر مرة واحدة من الرابط نفسه ولا يُحفظ، حتى لا يفرض حساباً بعد الدخول بحساب آخر
@@ -93,6 +94,15 @@
   var p = [];
   if (key) p.push('k=' + encodeURIComponent(key));
   if (q.get('join')) p.push('join=' + encodeURIComponent(q.get('join')));
+  // نسخة رمز الدخول المحفوظة هنا تُعيد الدخول تلقائياً إن مسح المتصفح ذاكرة الموقع
+  var tok = ''; try { tok = localStorage.getItem(TKEY) || ''; } catch (e) { }
+  if (/^u\w+\.\w+$/.test(tok)) p.push('t=' + encodeURIComponent(tok));
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin) && e.origin !== 'https://script.google.com') return;
+    if (!e.data || typeof e.data.adwTok !== 'string') return;
+    var t = e.data.adwTok;
+    if (t === '' || /^u\w+\.\w+$/.test(t)) lsSet(TKEY, t);
+  });
   var f = document.getElementById('frame');
   f.src = site + (p.length ? '?' + p.join('&') : '');
   f.onload = function () { f.style.display = 'block'; var ld = document.getElementById('load'); ld.style.opacity = 0; setTimeout(function () { ld.style.display = 'none'; }, 400); };
