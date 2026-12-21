@@ -49,6 +49,10 @@
 <iframe id="frame" allow="clipboard-write; web-share" title="أدومُها"></iframe>
 
 <script>
+/* ====== اضبط هذا السطر مرة واحدة ======
+   رقم نشر الموقع: ما بين /s/ و /exec في رابطه. إذا كُتب هنا فلن تفتح هذه الصفحة موقعاً غيره أبداً */
+var DEPLOY = 'AKfycbxdRmg2YVi31M42D1tadFPUjG6IukKQ3mNLP82wU6kAUrfwQbHGe_YINqPMggeLWR-Fkg';
+/* ====================================== */
 (function () {
   var KEY = 'adw_site', KKEY = 'adw_k', TKEY = 'adw_t';
   var isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -72,8 +76,11 @@
 
   var q = new URLSearchParams(location.search);
   if (q.get('reset')) { store(KEY, ''); store(KKEY, ''); lsSet(TKEY, ''); }
-  var site = clean(q.get('a')) || clean(read(KEY));
-  if (clean(q.get('a'))) store(KEY, site);
+  var saved = clean(read(KEY)), fixed = clean(DEPLOY);
+  var site = fixed || clean(q.get('a')) || saved;
+  // رمز الدخول لا يُرسل إلا إلى الموقع الذي حُفظ معه: إن تغيّر الموقع مُسح الرمز
+  if (site && site !== saved && !(fixed && !saved)) lsSet(TKEY, '');
+  if (site && site !== saved) store(KEY, site);
   // الرابط الخاص يُمرَّر مرة واحدة من الرابط نفسه ولا يُحفظ، حتى لا يفرض حساباً بعد الدخول بحساب آخر
   var key = q.get('k') || '';
   if (read(KKEY)) store(KKEY, '');
@@ -97,7 +104,13 @@
   // نسخة رمز الدخول المحفوظة هنا تُعيد الدخول تلقائياً إن مسح المتصفح ذاكرة الموقع
   var tok = ''; try { tok = localStorage.getItem(TKEY) || ''; } catch (e) { }
   if (/^u\w+\.\w+$/.test(tok)) p.push('t=' + encodeURIComponent(tok));
+  // لا تُقبل الرسائل إلا من إطار الموقع المفتوح داخل هذه الصفحة، لا من أي نافذة أخرى
+  function fromFrame(w, frame) {
+    for (var i = 0; w && i < 6; i++) { if (w === frame.contentWindow) return true; if (w === w.parent) return false; w = w.parent; }
+    return false;
+  }
   window.addEventListener('message', function (e) {
+    if (!fromFrame(e.source, document.getElementById('frame'))) return;
     if (!/^https:\/\/[\w.-]+\.googleusercontent\.com$/.test(e.origin) && e.origin !== 'https://script.google.com') return;
     if (!e.data || typeof e.data.adwTok !== 'string') return;
     var t = e.data.adwTok;
